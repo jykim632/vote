@@ -12,6 +12,8 @@ export type Json =
 export type ElectionStatus = 'draft' | 'open' | 'closed' | 'tallying' | 'completed'
 export type AdminRole = 'super_admin' | 'admin'
 export type AuditActorType = 'admin' | 'voter' | 'system'
+export type SmsMessageType = 'vote_link' | 'reminder'
+export type SmsStatus = 'sent' | 'failed'
 
 export interface Database {
   public: {
@@ -23,6 +25,9 @@ export interface Database {
           password_hash: string
           name: string
           role: AdminRole
+          email_verified: boolean
+          verification_token: string | null
+          verification_token_expires_at: string | null
           created_at: string
           updated_at: string
         }
@@ -32,6 +37,9 @@ export interface Database {
           password_hash: string
           name: string
           role?: AdminRole
+          email_verified?: boolean
+          verification_token?: string | null
+          verification_token_expires_at?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -41,6 +49,9 @@ export interface Database {
           password_hash?: string
           name?: string
           role?: AdminRole
+          email_verified?: boolean
+          verification_token?: string | null
+          verification_token_expires_at?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -308,6 +319,41 @@ export interface Database {
           created_at?: string
         }
       }
+      sms_logs: {
+        Row: {
+          id: string
+          election_id: string
+          voter_registration_id: string
+          phone: string
+          message_type: SmsMessageType
+          status: SmsStatus
+          error_message: string | null
+          sent_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          election_id: string
+          voter_registration_id: string
+          phone: string
+          message_type: SmsMessageType
+          status: SmsStatus
+          error_message?: string | null
+          sent_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          election_id?: string
+          voter_registration_id?: string
+          phone?: string
+          message_type?: SmsMessageType
+          status?: SmsStatus
+          error_message?: string | null
+          sent_by?: string | null
+          created_at?: string
+        }
+      }
     }
     Functions: {
       get_turnout: {
@@ -332,6 +378,8 @@ export interface Database {
       election_status: ElectionStatus
       admin_role: AdminRole
       audit_actor_type: AuditActorType
+      sms_message_type: SmsMessageType
+      sms_status: SmsStatus
     }
   }
 }
