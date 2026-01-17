@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { Vote, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -118,6 +119,12 @@ export default function AdminLoginPage() {
                 )}
               </Button>
             </form>
+            <div className="mt-4 text-center text-sm text-muted-foreground">
+              계정이 없으신가요?{' '}
+              <Link href="/admin/register" className="text-primary hover:underline">
+                회원가입
+              </Link>
+            </div>
           </CardContent>
         </Card>
       </div>

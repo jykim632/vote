@@ -152,6 +152,13 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 
   const { id: electionId } = await context.params
+
+  // 소유권 검증
+  const ownership = await verifyElectionOwnership(electionId, session)
+  if (!ownership.authorized) {
+    return ownership.error!
+  }
+
   const supabase = createServiceClient()
 
   // URL에서 voter_registration_id 파라미터 추출

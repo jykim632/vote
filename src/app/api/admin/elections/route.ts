@@ -15,10 +15,18 @@ export async function GET() {
   }
 
   const supabase = createServiceClient()
-  const { data, error } = await supabase
+
+  // super_admin은 모든 선거 조회, 일반 admin은 자신이 생성한 선거만 조회
+  let query = supabase
     .from('elections')
     .select('*')
     .order('created_at', { ascending: false })
+
+  if (session.role !== 'super_admin') {
+    query = query.eq('created_by', session.adminId)
+  }
+
+  const { data, error } = await query
 
   if (error) {
     console.error('Elections fetch error:', error)

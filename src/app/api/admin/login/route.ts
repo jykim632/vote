@@ -11,6 +11,7 @@ interface AdminRow {
   password_hash: string
   name: string
   role: AdminRole
+  email_verified: boolean
 }
 
 export async function POST(request: NextRequest) {
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
 
     const { data: admin, error } = await supabase
       .from('admins')
-      .select('id, email, password_hash, name, role')
+      .select('id, email, password_hash, name, role, email_verified')
       .eq('email', email)
       .single<AdminRow>()
 
@@ -46,6 +47,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: '이메일 또는 비밀번호가 올바르지 않습니다' },
         { status: 401 }
+      )
+    }
+
+    // 이메일 인증 확인
+    if (!admin.email_verified) {
+      return NextResponse.json(
+        {
+          error: '이메일 인증이 필요합니다. 가입 시 발송된 인증 메일을 확인해주세요.',
+          code: 'EMAIL_NOT_VERIFIED'
+        },
+        { status: 403 }
       )
     }
 

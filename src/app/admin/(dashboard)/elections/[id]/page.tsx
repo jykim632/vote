@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Database } from '@/types/database'
 import { CandidatesTab } from './candidates-tab'
 import { VotersTab } from './voters-tab'
+import { ProgressTab } from './progress-tab'
 
 type Election = Database['public']['Tables']['elections']['Row']
 
@@ -125,12 +126,16 @@ export default async function ElectionDetailPage({ params }: PageProps) {
         <TabsList>
           <TabsTrigger value="candidates">후보자 관리</TabsTrigger>
           <TabsTrigger value="voters">유권자 관리</TabsTrigger>
+          <TabsTrigger value="progress">진행상황</TabsTrigger>
         </TabsList>
         <TabsContent value="candidates">
           <CandidatesTab electionId={id} status={election.status} />
         </TabsContent>
         <TabsContent value="voters">
           <VotersTab electionId={id} status={election.status} />
+        </TabsContent>
+        <TabsContent value="progress">
+          <ProgressTab electionId={id} status={election.status} />
         </TabsContent>
       </Tabs>
     </div>

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getSession } from '@/lib/auth/jwt'
-import type { Database, ElectionStatus } from '@/types/database'
+import { verifyElectionOwnership } from '@/lib/auth/ownership'
+import type { Database } from '@/types/database'
 
 type VoterRow = Database['public']['Tables']['voters']['Row']
 type VoterRegistrationRow = Database['public']['Tables']['voter_registrations']['Row']
@@ -25,8 +26,14 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 
   const { id: electionId } = await context.params
-  const supabase = createServiceClient()
 
+  // 소유권 검증
+  const ownership = await verifyElectionOwnership(electionId, session)
+  if (!ownership.authorized) {
+    return ownership.error!
+  }
+
+  const supabase = createServiceClient()
   const { data, error } = await supabase
     .from('voter_registrations')
     .select(`
@@ -76,27 +83,22 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
   const { id: electionId } = await context.params
 
+  // 소유권 검증
+  const ownership = await verifyElectionOwnership(electionId, session)
+  if (!ownership.authorized) {
+    return ownership.error!
+  }
+
+  // 상태 확인
+  if (ownership.election!.status !== 'draft') {
+    return NextResponse.json(
+      { error: '작성 중인 선거에만 명부를 업로드할 수 있습니다' },
+      { status: 400 }
+    )
+  }
+
   try {
     const supabase = createServiceClient()
-
-    // 선거 상태 확인
-    const { data: election, error: electionError } = await supabase
-      .from('elections')
-      .select('status')
-      .eq('id', electionId)
-      .single()
-
-    if (electionError || !election) {
-      return NextResponse.json({ error: '선거를 찾을 수 없습니다' }, { status: 404 })
-    }
-
-    const status = (election as { status: ElectionStatus }).status
-    if (status !== 'draft') {
-      return NextResponse.json(
-        { error: '작성 중인 선거에만 명부를 업로드할 수 있습니다' },
-        { status: 400 }
-      )
-    }
 
     // CSV 데이터 파싱
     const body = await request.json()
@@ -251,27 +253,22 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
   }
 
   const { id: electionId } = await context.params
-  const supabase = createServiceClient()
 
-  // 선거 상태 확인
-  const { data: election, error: electionError } = await supabase
-    .from('elections')
-    .select('status')
-    .eq('id', electionId)
-    .single()
-
-  if (electionError || !election) {
-    return NextResponse.json({ error: '선거를 찾을 수 없습니다' }, { status: 404 })
+  // 소유권 검증
+  const ownership = await verifyElectionOwnership(electionId, session)
+  if (!ownership.authorized) {
+    return ownership.error!
   }
 
-  const status = (election as { status: ElectionStatus }).status
-  if (status !== 'draft') {
+  // 상태 확인
+  if (ownership.election!.status !== 'draft') {
     return NextResponse.json(
       { error: '작성 중인 선거의 명부만 삭제할 수 있습니다' },
       { status: 400 }
     )
   }
 
+  const supabase = createServiceClient()
   const { error } = await supabase
     .from('voter_registrations')
     .delete()
