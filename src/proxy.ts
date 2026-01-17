@@ -7,11 +7,12 @@ const JWT_SECRET = new TextEncoder().encode(
 
 const COOKIE_NAME = 'admin_token'
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
-  // /admin/login은 인증 불필요
-  if (pathname === '/admin/login') {
+  // 인증 불필요 경로
+  const publicPaths = ['/admin/login', '/admin/register', '/admin/verify-email']
+  if (publicPaths.includes(pathname)) {
     const token = request.cookies.get(COOKIE_NAME)?.value
     if (token) {
       try {
