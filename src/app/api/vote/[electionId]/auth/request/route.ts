@@ -140,8 +140,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       )
     }
 
-    // 6. SMS 발송 (개발 환경에서는 콘솔 출력)
-    if (process.env.NODE_ENV === 'development') {
+    // 6. SMS 발송 (개발 환경에서는 콘솔 출력 + 응답에 토큰 포함)
+    const isDev = process.env.NODE_ENV === 'development'
+    if (isDev) {
       console.log('====================================')
       console.log(`[DEV] SMS Token for ${phone}: ${token}`)
       console.log('====================================')
@@ -165,6 +166,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       success: true,
       message: '인증번호가 발송되었습니다',
       expires_in: TOKEN_EXPIRY_MINUTES * 60, // 초 단위
+      ...(isDev && { dev_token: token }), // 개발모드에서만 토큰 반환
     })
   } catch (error) {
     console.error('Auth request error:', error)

@@ -48,16 +48,40 @@ export function VoteClient({ election, candidates, initialError, devInitialStep 
 
   // 전화번호 입력 -> SMS 발송
   const handlePhoneSubmit = useCallback(async (phone: string) => {
-    // TODO: API 호출 - SMS 발송
     const response = await fetch(`/api/vote/${election.id}/auth/request`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ phone: phone.replace(/-/g, '') }),
     })
 
+    const data = await response.json()
+
     if (!response.ok) {
-      const error = await response.json()
-      throw new Error(error.message || 'SMS 발송에 실패했습니다')
+      throw new Error(data.error || 'SMS 발송에 실패했습니다')
+    }
+
+    // 개발모드: dev_token이 있으면 자동 인증
+    if (data.dev_token) {
+      const verifyResponse = await fetch(`/api/vote/${election.id}/auth/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: phone.replace(/-/g, ''),
+          token: data.dev_token,
+        }),
+      })
+
+      if (!verifyResponse.ok) {
+        const verifyError = await verifyResponse.json()
+        throw new Error(verifyError.error || '자동 인증에 실패했습니다')
+      }
+
+      setState((prev) => ({
+        ...prev,
+        step: 'vote',
+        phone,
+      }))
+      return
     }
 
     setState((prev) => ({
@@ -81,7 +105,7 @@ export function VoteClient({ election, candidates, initialError, devInitialStep 
 
     if (!response.ok) {
       const error = await response.json()
-      throw new Error(error.message || '인증에 실패했습니다')
+      throw new Error(error.error || '인증에 실패했습니다')
     }
 
     setState((prev) => ({
@@ -100,7 +124,7 @@ export function VoteClient({ election, candidates, initialError, devInitialStep 
 
     if (!response.ok) {
       const error = await response.json()
-      throw new Error(error.message || '재발송에 실패했습니다')
+      throw new Error(error.error || '재발송에 실패했습니다')
     }
   }, [election.id, state.phone])
 
@@ -129,7 +153,7 @@ export function VoteClient({ election, candidates, initialError, devInitialStep 
 
     if (!response.ok) {
       const error = await response.json()
-      throw new Error(error.message || '투표 제출에 실패했습니다')
+      throw new Error(error.error || '투표 제출에 실패했습니다')
     }
 
     const result = await response.json()

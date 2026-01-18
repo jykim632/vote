@@ -62,8 +62,8 @@ export async function POST(request: NextRequest) {
     }
 
     // 인증 이메일 발송
-    const { subject, body: emailBody } = formatVerificationEmail(name, verificationToken)
-    const emailResult = await sendEmail(email, subject, emailBody)
+    const { subject, body: emailBody, html } = formatVerificationEmail(name, verificationToken)
+    const emailResult = await sendEmail(email, subject, emailBody, html)
 
     if (!emailResult.success) {
       console.error('Email send error:', emailResult.error)
