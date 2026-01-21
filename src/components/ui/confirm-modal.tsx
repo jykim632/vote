@@ -19,6 +19,7 @@ interface ConfirmModalProps {
   confirmText?: string
   cancelText?: string
   variant?: 'default' | 'destructive'
+  confirmDisabled?: boolean
   loading?: boolean
   onConfirm: () => void
 }
@@ -32,6 +33,7 @@ export function ConfirmModal({
   confirmText = '확인',
   cancelText = '취소',
   variant = 'default',
+  confirmDisabled = false,
   loading = false,
   onConfirm,
 }: ConfirmModalProps) {
@@ -58,7 +60,7 @@ export function ConfirmModal({
           <Button
             variant={variant}
             onClick={handleConfirm}
-            disabled={loading}
+            disabled={loading || confirmDisabled}
           >
             {loading ? '처리 중...' : confirmText}
           </Button>

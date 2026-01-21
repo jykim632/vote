@@ -5,10 +5,11 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import type { Database } from '@/types/database'
+import type { Database, ElectionStatus } from '@/types/database'
 import { CandidatesTab } from './candidates-tab'
 import { VotersTab } from './voters-tab'
 import { ProgressTab } from './progress-tab'
+import { ElectionActions } from './election-actions'
 
 type Election = Database['public']['Tables']['elections']['Row']
 
@@ -81,6 +82,8 @@ export default async function ElectionDetailPage({ params }: PageProps) {
             )}
           </div>
         </div>
+
+        <ElectionActions electionId={id} status={election.status as ElectionStatus} />
       </div>
 
       <div className="grid gap-4 md:grid-cols-4">
