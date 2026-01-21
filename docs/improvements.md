@@ -1,6 +1,11 @@
 # 전자투표 시스템 기술적 개선 사항
 
-> 최종 업데이트: 2026-01-17
+> 최종 업데이트: 2026-01-18
+
+- SSOT: `docs/product_plan.md`
+- 문서 인덱스: `docs/README.md`
+
+이 문서는 “현재 구현 ↔ SSOT 설계” 사이의 갭과 우선순위를 정리한다.
 
 ## 개요
 
@@ -112,16 +117,16 @@ const { data: registration } = await supabase.from('voter_registrations')...
 ### 6. 집계(Tallying) 기능 미구현
 
 **현황**:
-- `encrypted_ballots` → `ballots`/`votes` 변환 로직 없음
-- `get_election_results()` 함수는 있지만 호출하는 API 없음
-- private_key 입력 UI 없음
+- “관리자 로컬 집계 + 결과 업로드” 플로우로 SSOT가 정리됨 (`docs/product_plan.md`)
+- 결과 업로드/조회 API 및 관리자 UI가 없음
 
 **영향**: 투표는 받지만 결과 확인 불가
 
-**해결안**:
-- 집계 API 엔드포인트 생성 (`/api/admin/elections/[id]/tally`)
-- 관리자 UI에 private key 입력 폼
-- 복호화 → 집계 → 결과 저장 로직 구현
+**해결안(SSOT 기준)**:
+- 암호문 원장 다운로드 API (관리자 전용)
+- 로컬 집계 UI(브라우저) 또는 오프라인 툴
+- 결과 업로드 API (`/api/admin/elections/[id]/results`)
+- 결과 조회/CSV Export API
 
 ---
 

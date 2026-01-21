@@ -1,8 +1,10 @@
-# Electronic Voting Demo – Product & Implementation Plan (Draft)
+# Electronic Voting Demo – Product & Implementation Plan (SSOT)
 
 Author: _(작성자 이름 기재)_
 Version: v0.1
-Last update: YYYY-MM-DD
+Last update: 2026-01-18
+
+> 이 문서는 `docs/`의 SSOT(단일 기준 문서)다. 구현/피드백/개선 문서는 이 문서를 보조한다.
 
 ---
 
@@ -143,15 +145,15 @@ AuditLog(id, election_id, action, actor_type, actor_id, details, created_at)
 
 ## 5. 시스템 구성 (System Architecture)
 
-### 5.1 기술 스택 제안 (데모 최적)
+### 5.1 기술 스택 (현재 결정)
 
-- Frontend: Next.js or Remix
-- Backend: NestJS or Supabase Edge Function
-- DB: PostgreSQL (Supabase 추천)
-- Auth: SMS + Token
-- Build & Deploy: Vercel + Supabase
-- PDF Export: Puppeteer or pdf-lib
-- Monitoring: Log/Rate-limit
+- Frontend: **Next.js**
+- Voting Backend: **별도 API 서버(Node.js)**
+- DB: **PostgreSQL (Supabase)**
+- Auth(유권자): **SMS + 1회용 토큰**
+- Deploy: **Vercel(Frontend) + 별도 런타임(Railway/Fly 등) + Supabase(DB)**
+- Export: **CSV (MVP)**
+- Monitoring: **Log + Rate limiting (필수)**
 
 ### 5.2 아키텍처 개략
 
@@ -190,15 +192,23 @@ AuditLog(id, election_id, action, actor_type, actor_id, details, created_at)
 | 컴포넌트 | 서비스 | 이유 |
 |---------|--------|------|
 | Frontend | Vercel | Next.js 최적화 |
-| Backend | Vercel Serverless or Railway | 간단한 API |
-| Database | Supabase | PostgreSQL + Auth + RLS |
+| Voting Backend | Railway/Fly 등 | 투표 도메인 독립 운영 |
+| Database | Supabase | PostgreSQL + RLS |
 | SMS | TBD (인터페이스만 정의) | 비용 비교 후 결정 |
 
-**암호화 방식**
+**암호화 방식(비밀투표 핵심, 하이브리드)**
 
-- 알고리즘: AES-256-GCM
-- 키 생성: 선거 생성 시 키페어 생성, `public_key`만 DB 저장
-- `private_key`: 관리자가 별도 보관 (파일/메모), 집계 시 입력
+목표: 서버/DB 운영자가 평문을 절대 볼 수 없게 한다.
+
+- Payload 암호화: **AES-256-GCM**
+- 키 래핑(대칭키 보호): **Public key 기반(예: RSA-OAEP)**
+- 저장 형태(예시):
+  - `encrypted_payload`: AES-GCM으로 암호화된 candidate_ids
+  - `iv`: AES-GCM IV
+  - `wrapped_key`: public key로 래핑된 AES 키
+- 키 관리:
+  - `public_key`는 DB에 저장(투표자 UI가 사용)
+  - `private_key`는 **관리자가 오프라인 보관** (서버/DB에 저장 금지)
 - 클라이언트 암호화: Web Crypto API 사용
 
 ### 5.2.1 투표 제출 플로우
@@ -223,24 +233,28 @@ AuditLog(id, election_id, action, actor_type, actor_id, details, created_at)
 8. 응답: 투표 완료 + receipt_id
 ```
 
-### 5.2.2 집계 플로우
+### 5.2.2 집계 플로우 (MVP: 관리자 로컬 집계)
 
 ```text
 [관리자]
 1. 투표 종료 시간 경과 확인
-2. 개인키 입력 (관리자가 별도 보관하던 private_key)
+2. (UI/툴) EncryptedBallot 원장 다운로드
+3. private_key를 로컬에서만 사용해 복호화 + 검증
+   - 유효: candidate_ids 추출
+   - 무효: invalid 목록/사유 기록
+4. 로컬에서 득표 집계 (GROUP BY candidate_id)
+5. 결과 데이터에 대해 result_hash 생성
+6. 서버에 결과 업로드
+   - POST /api/admin/elections/{id}/results
+   - payload: { results, turnout, invalid_summary, result_hash }
 
 [서버]
-3. 검증: Election.status == 'closed', end_at < now
-4. Election.status = 'tallying'
-5. EncryptedBallot 전체 조회
-6. 각 ballot 복호화:
-   - 유효: candidate_ids 추출 → Ballot + Vote 레코드 생성
-   - 무효: 격리 테이블로 이동 + 로깅
-7. 득표 집계: GROUP BY candidate_id, COUNT(*)
-8. Election.status = 'completed'
-9. 결과 반환 + 결과 해시 저장
+7. 검증: Election.status == 'closed', end_at < now
+8. result_hash + results 저장
+9. 결과 조회/CSV export 제공
 ```
+
+> 서버는 private_key를 받지 않는다. 즉, 서버/DB 운영자는 평문 투표를 복호화할 수 없다.
 
 ### 5.2.3 SMS 인증 플로우
 
