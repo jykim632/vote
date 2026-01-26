@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Script from 'next/script'
 import { AdminSidebar } from '@/components/admin/sidebar'
 import { AdminHeader } from '@/components/admin/header'
 
@@ -21,6 +22,11 @@ export default function AdminLayout({
           {children}
         </div>
       </main>
+      <Script
+        src="https://web.sori.life/api/v1/widget"
+        data-project-id="cmkv9l3puNCXXgkL4viM"
+        strategy="lazyOnload"
+      />
     </div>
   )
 }
